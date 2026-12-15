@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ich liebe dich Romy</title>
-<meta name="claude:search" content="Eine animierte 3D-Rose aus Zehntausenden kleinen Sätzen „Ich liebe dich“ in rund 200 Sprachen. Die Wörter schweben zuerst frei im dunklen Raum, formen dann groß einen Liebesgruß und fliegen danach zu Knospe, Stiel und Blättern zusammen, bis die Rose erblüht. Unter dem Gruß zählt ein Timer die gemeinsame Zeit. Danach kann man die Rose wie ein 3D-Modell drehen, verschieben und hineinzoomen. Eine romantische Liebeserklärung als generatives Text-Kunstwerk.">
+<meta name="claude:search" content="Eine animierte 3D-Rose aus Zehntausenden kleinen Sätzen „Ich liebe dich“ in rund 200 Sprachen. Die Wörter schweben zuerst frei im dunklen Raum, formen zuerst groß einen Liebesgruß, dann ein schlagendes 3D-Herz und zuletzt eine Rose, die erblüht. Man kann jederzeit zwischen Schriftzug, Herz und Rose wechseln. Unter dem Gruß zählt ein Timer die gemeinsame Zeit. Danach kann man die Rose wie ein 3D-Modell drehen, verschieben und hineinzoomen. Eine romantische Liebeserklärung als generatives Text-Kunstwerk.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=swap" rel="stylesheet">
@@ -31,6 +31,11 @@ button:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
 .top{position:fixed;top:max(20px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:60vw;pointer-events:none}
 .top button{opacity:0;pointer-events:none}
 .top button.show{opacity:1;pointer-events:auto}
+.seg{display:flex;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);opacity:0;transition:opacity .8s}
+.seg.show{opacity:1}
+.top .seg button{opacity:1;pointer-events:none;border:0;background:none;backdrop-filter:none;padding:0 14px;min-height:42px}
+.top .seg.show button{pointer-events:auto}
+.top .seg button[aria-pressed=true]{background:rgba(255,111,152,.28)}
 .quote{position:fixed;left:0;right:0;bottom:calc(56px + 5vh);padding-block:28px;background:radial-gradient(50% 60% at 50% 55%,rgba(6,7,11,.75),transparent);text-align:center;pointer-events:none;padding:0 16px;opacity:0;transform:translateY(14px);transition:opacity 2.4s ease,transform 2.4s ease}
 .quote.show{opacity:1;transform:none}
 .quote.away{opacity:0;transition-duration:.8s}
@@ -60,11 +65,11 @@ button:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
 <div class="vig"></div>
 </div>
 <div class="quote" id="quote"><h1>Ich liebe dich Romy</h1><div class="since"><p id="since1"></p><p id="since2"></p><p id="since3"></p></div></div>
-<div class="top"><button id="mute" type="button" aria-label="Musik stumm schalten" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button><button id="view" type="button" aria-pressed="false">Schriftzug</button><button id="again" type="button">Nochmal ansehen</button></div>
+<div class="top"><button id="mute" type="button" aria-label="Musik stumm schalten" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button><div class="seg" id="seg" role="group" aria-label="Ansicht"><button type="button" data-v="text" aria-pressed="false">Schriftzug</button><button type="button" data-v="heart" aria-pressed="false">Herz</button><button type="button" data-v="rose" aria-pressed="true">Rose</button></div><button id="again" type="button">Nochmal ansehen</button></div>
 <div class="bar">
-  <span id="p0" style="--c:#ff6f98"><i></i>Knospe</span>
-  <span id="p1" style="--c:#5fe3b0"><i></i>Stiel</span>
-  <span id="p2" style="--c:#ff6f98"><i></i>Blüte</span>
+  <span id="p0" style="--c:#ff6f98"><i></i>Schriftzug</span>
+  <span id="p1" style="--c:#ff2f5f"><i></i>Herz</span>
+  <span id="p2" style="--c:#5fe3b0"><i></i>Rose</span>
   <span id="p3" style="--c:#ffd1de"><i></i>Für Romy</span>
   <em id="hint">Ziehen zum Umschauen · Scrollen oder zwei Finger zum Zoomen · Knöpfe rechts: Blume bewegen und drehen</em>
   <time id="clock">00:00</time>
@@ -315,9 +320,10 @@ vec3 roseP(float x,float th){
 }
 `;
 const VS = `
-uniform float uAppear,uWord,uForm,uBloom,uTime;
+uniform float uAppear,uMix,uBloom,uTime,uBeat;
+uniform vec3 uFrom,uTo;
 const float PI=3.14159265;
-attribute vec4 aA,aB,aC,aS,aUv,aM,aE,aL; attribute vec3 aCol;
+attribute vec4 aA,aB,aC,aS,aUv,aM,aE,aL,aHt,aHn; attribute vec3 aCol;
 varying vec2 vUv; varying vec3 vCol; varying float vA;
 ${ROSE}
 void main(){
@@ -337,22 +343,28 @@ void main(){
     vec3 T=aB.xyz, Nn=aC.xyz, B=normalize(cross(Nn,T));
     Pv=aA.xyz+T*position.x*bw+B*position.y*bh;
   }
-  vec3 S=aS.xyz+vec3(sin(uTime*0.23+sd*20.0)*0.18,sin(uTime*0.31+sd*13.0)*0.07,cos(uTime*0.17+sd*9.0)*0.1);
-  float tw=clamp((uWord-fract(sd*7.31)*0.45)/0.55,0.0,1.0);
-  float ew=tw*tw*tw*(tw*(tw*6.0-15.0)+10.0);
-  vec3 C=mix(S,aL.xyz+vec3(0.0,0.004*sin(uTime*1.3+sd*30.0),0.0),ew);
-  vec3 Sv=C+vec3(position.x*bw,position.y*bh,0.0)*mix(aE.w,aL.w,ew);
-  float t=clamp((uForm-aE.x)/0.42,0.0,1.0);
-  float ee=t*t*t*(t*(t*6.0-15.0)+10.0);
-  float a=sd*40.0+ee*2.4;
-  vec3 pos=mix(Sv,Pv,ee)+vec3(sin(a),0.5,cos(a))*sin(ee*PI)*0.45+vec3(cos(sd*31.0),sin(sd*17.0),0.4)*sin(ew*PI)*0.35*(1.0-ee);
+  // letters: words rain in from in front of the screen as they appear
+  float ap=smoothstep(aE.y,aE.y+0.12,uAppear);
+  vec3 Lv=aL.xyz+vec3(sin(sd*50.0),cos(sd*23.0),1.6)*(1.0-ap)*(1.0-ap)*0.9
+         +vec3(position.x*bw,position.y*bh,0.0)*aL.w;
+  // heart: a puffy 3D heart that beats
+  vec3 hc=vec3(0.0,-0.25,0.0);
+  vec3 HT=aHt.xyz, HB=normalize(cross(aHn.xyz,HT));
+  vec3 Hv=hc+(aS.xyz-hc)*(1.0+0.045*uBeat)+(HT*position.x*bw+HB*position.y*bh)*aS.w;
+  // staggered morph from one shape to the next
+  float d=mix(fract(sd*7.31),clamp(aE.x/0.8,0.0,1.0),uTo.z)*0.45;
+  float p=clamp((uMix-d)/0.55,0.0,1.0);
+  float pe=p*p*p*(p*(p*6.0-15.0)+10.0);
+  vec3 w=mix(uFrom,uTo,pe);
+  float moving=1.0-dot(uFrom,uTo);
+  float a=sd*40.0+pe*2.4;
+  vec3 pos=w.x*Lv+w.y*Hv+w.z*Pv+vec3(sin(a),0.5,cos(a))*sin(pe*PI)*0.45*moving;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.0);
   vUv=vec2(mix(aUv.x,aUv.z,uv.x),mix(aUv.w,aUv.y,uv.y));
-  float ap=smoothstep(aE.y,aE.y+0.035,uAppear);
-  float lw=ew*(1.0-ee);
-  vA=mix(aM.z*ap,0.42*ap,lw);
-  if(kind<1.5) vA*=mix(1.0,mix(0.42,1.0,smoothstep(0.0,0.7,uBloom)),ee);
-  vCol=mix(aCol,vec3(1.0,0.36,0.56),lw);
+  float bud=kind<1.5?mix(0.42,1.0,smoothstep(0.0,0.7,uBloom)):1.0;
+  vA=ap*(w.x*0.42+w.y*0.3+w.z*aM.z*bud);
+  vec3 heart=mix(vec3(1.0,0.12,0.28),vec3(1.0,0.42,0.58),fract(sd*13.7));
+  vCol=w.x*vec3(1.0,0.36,0.56)+w.y*heart+w.z*aCol;
 }`;
 const FS = `
 uniform sampler2D uTex;
@@ -361,7 +373,7 @@ void main(){ float a=texture2D(uTex,vUv).a*vA; if(a<0.004) discard; gl_FragColor
 
 // dark petal body: hides what is behind a petal and gives the rose its shape
 const OVS = `
-uniform float uForm,uBloom,uTime;
+uniform float uRoseW,uBloom,uTime;
 const float PI=3.14159265;
 varying float vL; varying float vX;
 ${ROSE}
@@ -372,7 +384,7 @@ void main(){
   vec3 wn=normalize(mat3(modelMatrix)*n);
   vL=abs(dot(wn,normalize(vec3(0.35,0.85,0.4))));
   vX=x;
-  P*=smoothstep(0.7,1.08,uForm);
+  P*=smoothstep(0.75,1.0,uRoseW);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.0);
 }`;
 const OFS = `
@@ -520,11 +532,11 @@ async function main() {
   const put = (o) => {
     const li = i < LANGS.length ? i : (R() < .2 ? 0 : Math.floor(R() * LANGS.length));
     const hero = R() < .012;
-    const appear = hero ? R() * .5 : R() * .985;
+    const appear = R() * .88;
     langMin[li] = Math.min(langMin[li], appear);
     const de = li === 0 ? 1.2 : 1;
     aA.set(o.a, i * 4); aB.set(o.b || [0, 0, 0, 0], i * 4); aC.set(o.c || [0, 0, 0, 0], i * 4);
-    aS.set(hero ? [rnd(-2.2, 2.2), rnd(-2.2, .6), rnd(.6, 2.6), 0] : [rnd(-4.4, 4.4), rnd(-3.2, 1.8), rnd(-4.5, 1.4), 0], i * 4);
+    aS.set(hero ? [rnd(-2.2, 2.2), rnd(-2.2, .6), rnd(.6, 2.6), 0] : [0, 0, 0, 0], i * 4);
     aUv.set(A.uv[li], i * 4);
     aM.set([A.asp[li], o.h * de, o.alpha, o.kind], i * 4);
     aE.set([o.delay, appear, R(), hero ? rnd(3.5, 6.5) : 1], i * 4);
@@ -581,6 +593,36 @@ async function main() {
   }
   const langOrder = langMin.slice().sort((a, b) => a - b);
 
+  /* ---------- the heart: a puffy 3D heart, words on front, back and rim ---------- */
+  const aHt = new Float32Array(N * 4), aHn = new Float32Array(N * 4);
+  {
+    const HC = u => [Math.pow(Math.sin(u), 3), (13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u)) / 16];
+    const C0 = [0, .05], SCL = 1.3, DEP = .46, HY = -.3;
+    const surf = (s, u, side) => {
+      const c = HC(u), x = C0[0] + (c[0] - C0[0]) * s, y = C0[1] + (c[1] - C0[1]) * s;
+      return V(x * SCL, y * SCL + HY, side * DEP * Math.pow(Math.max(0, 1 - s * s), .5));
+    };
+    // area weight of a thin wedge at u (so the tip and the dip don't collect extra words)
+    const wedge = u => { const c = HC(u), d = HC(u + 1e-4); return Math.abs((c[0] - C0[0]) * (d[1] - c[1]) - (c[1] - C0[1]) * (d[0] - c[0])) / 1e-4; };
+    const rimw = u => { const c = HC(u), d = HC(u + 1e-4); return Math.hypot(d[0] - c[0], d[1] - c[1]) / 1e-4; };
+    let wmax = 0, rmx = 0; for (let k = 0; k < 2000; k++) { const u = k / 2000 * Math.PI * 2; wmax = Math.max(wmax, wedge(u)); rmx = Math.max(rmx, rimw(u)); }
+    const up = V(0, 1, 0), e = 1e-3;
+    for (let k = 0; k < N; k++) {
+      const rim = R() < .14, side = R() < .5 ? 1 : -1;
+      let u; do { u = R() * Math.PI * 2; } while (rim ? R() * rmx > rimw(u) : R() * wmax > wedge(u));
+      const s = rim ? rnd(.965, .995) : Math.sqrt(R()) * .965;
+      const P = surf(s, u, side);
+      const Pu = surf(s, u + e, side).sub(P), Ps = surf(Math.min(.999, s + e), u, side).sub(surf(s - e, u, side));
+      const Nn = Pu.clone().cross(Ps).normalize();
+      if (Nn.z * side < 0) Nn.negate();
+      let T;
+      if (rim) T = Pu.clone().normalize().multiplyScalar(side);
+      else { T = up.clone().cross(Nn); if (T.lengthSq() < 1e-4) T.set(1, 0, 0); T.normalize(); }
+      aS.set([P.x, P.y, P.z, rnd(.013, .019) / aM[k * 4 + 1]], k * 4);
+      aHt.set([T.x, T.y, T.z, 0], k * 4); aHn.set([Nn.x, Nn.y, Nn.z, 0], k * 4);
+    }
+  }
+
   /* ---------- three.js scene ---------- */
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -602,9 +644,10 @@ async function main() {
   const IA = (a, n) => new THREE.InstancedBufferAttribute(a, n);
   Object.entries({ aA, aB, aC, aS, aUv, aM, aE }).forEach(([k, v]) => geo.setAttribute(k, IA(v, 4)));
   geo.setAttribute('aCol', IA(aCol, 3));
+  geo.setAttribute('aHt', IA(aHt, 4)); geo.setAttribute('aHn', IA(aHn, 4));
   geo.instanceCount = N;
 
-  const U = { uAppear: { value: 0 }, uWord: { value: 0 }, uForm: { value: 0 }, uBloom: { value: 0 }, uTime: { value: 0 }, uTex: { value: tex } };
+  const U = { uAppear: { value: 0 }, uFrom: { value: new THREE.Vector3(1, 0, 0) }, uTo: { value: new THREE.Vector3(1, 0, 0) }, uMix: { value: 0 }, uRoseW: { value: 0 }, uBeat: { value: 0 }, uBloom: { value: 0 }, uTime: { value: 0 }, uTex: { value: tex } };
   const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false;
   const PS = 24, NX = 40, NT = Math.round((TH1 - TH0) * 3.6 / (2 * Math.PI) * PS);
@@ -627,14 +670,15 @@ async function main() {
   /* ---------- camera: one smooth spline through all key views ---------- */
   const CY = -.6;
   const KEYS = [
-    [0, V(0, -.25, 7.4), V(0, -.3, 0)],
-    [3, V(0, -.3, 6.3), V(0, -.3, 0)],
-    [8, V(0, -.3, 6.15), V(0, -.3, 0)],
-    [12.4, V(0, .05, 5.3), V(0, CY + .05, 0)],
-    [16.8, V(.35, 2.35, 2.9), V(0, .5, 0)],
-    [19.6, V(.55, 1.85, .95), V(0, .6, 0)],
-    [21.6, V(.1, 1.38, .26), V(0, .5, 0)],
-    [26.2, V(0, 1.25, 5.0), V(0, -.5, 0)]
+    [0, V(0, -.3, 6.35), V(0, -.3, 0)],
+    [5.5, V(0, -.3, 6.15), V(0, -.3, 0)],
+    [9, V(0, -.25, 5.9), V(0, -.28, 0)],
+    [11, V(0, -.2, 5.8), V(0, -.3, 0)],
+    [15.5, V(0, .05, 5.3), V(0, CY + .05, 0)],
+    [19.5, V(.35, 2.35, 2.9), V(0, .5, 0)],
+    [22.3, V(.55, 1.85, .95), V(0, .6, 0)],
+    [24.3, V(.1, 1.38, .26), V(0, .5, 0)],
+    [29, V(0, 1.25, 5.0), V(0, -.5, 0)]
   ];
   const posC = new THREE.CatmullRomCurve3(KEYS.map(k => k[1]), false, 'centripetal');
   const tgtC = new THREE.CatmullRomCurve3(KEYS.map(k => k[2]), false, 'centripetal');
@@ -787,7 +831,7 @@ async function main() {
 
   /* ---------- timeline ---------- */
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const END = 26.2;
+  const END = 29;
   let t0 = performance.now() - (reduce ? END * 1000 : 0);
   let started = false;
   window.seekTo = s => { started = true; $('start').classList.add('gone'); t0 = performance.now() - s * 1000; };
@@ -807,26 +851,27 @@ async function main() {
     muteBtn.setAttribute('aria-label', m ? 'Musik einschalten' : 'Musik stumm schalten');
   });
   document.addEventListener('visibilitychange', () => { if (music) music.pause(document.hidden); });
-  $('again').addEventListener('click', () => { t0 = performance.now(); rotX = 0; rotY = 0; rose.position.set(0, 0, 0); orbit = false; touched = false; ctl.enabled = false; view = 'rose'; trans = null; formVal = 1.16; });
+  $('again').addEventListener('click', () => { t0 = performance.now(); rotX = 0; rotY = 0; rose.position.set(0, 0, 0); orbit = false; touched = false; ctl.enabled = false; view = 'rose'; trans = null; setSeg(); });
 
-  // switch between the rose and the "Ich liebe dich Romy" lettering, with the words flying between them
-  let view = 'rose', trans = null, formVal = 1.16;
-  const LETTER_CAM = [V(0, -.3, 6.15), V(0, -.3, 0)];
-  const viewBtn = $('view');
-  viewBtn.addEventListener('click', () => {
-    if (!orbit) return;
-    const to = view === 'rose' ? 'text' : 'rose';
+  // switch freely between lettering, heart and rose; the words fly between the shapes
+  let view = 'rose', trans = null;
+  const WEIGHT = { text: V(1, 0, 0), heart: V(0, 1, 0), rose: V(0, 0, 1) };
+  const VIEW_CAM = { text: [V(0, -.3, 6.15), V(0, -.3, 0)], heart: [V(0, -.55, 6.1), V(0, -.62, 0)] };
+  const seg = $('seg'), segBtns = [...seg.querySelectorAll('button')];
+  const setSeg = () => segBtns.forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === view)));
+  segBtns.forEach(btn => btn.addEventListener('click', () => {
+    const to = btn.dataset.v;
+    if (!orbit || trans || to === view) return;
     const twoPi = Math.PI * 2;
     trans = {
-      to, s: performance.now(), dur: to === 'text' ? 3.4 : 4.2,
-      f0: formVal, p0: cam.position.clone(), q0: ctl.target.clone(), pos0: rose.position.clone(), rx0: rotX, ry0: rotY,
+      to, s: performance.now(), dur: to === 'rose' ? 4.2 : 3.4,
+      p0: cam.position.clone(), q0: ctl.target.clone(), pos0: rose.position.clone(), rx0: rotX, ry0: rotY,
       ry1: to === 'text' ? Math.round(rotY / twoPi) * twoPi : rotY,
-      cam1: to === 'text' ? LETTER_CAM : camAt(END)
+      cam1: to === 'rose' ? camAt(END) : VIEW_CAM[to]
     };
-    view = to; ctl.enabled = false; ctl.autoRotate = false; touched = true;
-    viewBtn.textContent = to === 'text' ? 'Rose' : 'Schriftzug';
-    viewBtn.setAttribute('aria-pressed', String(to === 'text'));
-  });
+    U.uFrom.value.copy(WEIGHT[view]); U.uTo.value.copy(WEIGHT[to]); U.uMix.value = 0;
+    view = to; setSeg(); ctl.enabled = false; ctl.autoRotate = false; touched = true;
+  }));
   const fmt = new Intl.NumberFormat('de-DE');
 
   // time together since 8 June 2025, 20:30 (German summer time); the date itself is not shown
@@ -864,14 +909,22 @@ async function main() {
     const t = (now - t0) / 1000;
     const ap = 1 - Math.pow(1 - clamp01(t / 3.4), 2.2);
     U.uAppear.value = ap;
-    U.uWord.value = sm(clamp01((t - 1.8) / 4.6));
-    U.uForm.value = t < END ? sm(clamp01((t - 8.2) / 5.6)) * 1.16 : formVal;
-    U.uBloom.value = sm(clamp01((t - 12.6) / 5.4));
+    U.uBloom.value = t < END ? sm(clamp01((t - 13.4) / 5.4)) : 1;
     U.uTime.value = now / 1000;
+    const ph8 = (now / 1000 * 1.15) % 1;   // heartbeat, about 70 per minute
+    U.uBeat.value = Math.exp(-(((ph8 - .05) / .06) ** 2)) + .6 * Math.exp(-(((ph8 - .27) / .06) ** 2));
+    if (t < END) {
+      if (t < 5.5) { U.uFrom.value.set(1, 0, 0); U.uTo.value.set(1, 0, 0); U.uMix.value = 0; }
+      else if (t < 11) { U.uFrom.value.set(1, 0, 0); U.uTo.value.set(0, 1, 0); U.uMix.value = clamp01((t - 5.5) / 3); }
+      else { U.uFrom.value.set(0, 1, 0); U.uTo.value.set(0, 0, 1); U.uMix.value = clamp01((t - 11) / 4.5); }
+      U.uRoseW.value = t < 11 ? 0 : clamp01((t - 11) / 4.5);
+    } else if (!trans) {
+      U.uRoseW.value = view === 'rose' ? 1 : 0;
+    }
 
     if (t < END) {
-      if (t < 8.2) { rotY = 0; rotX = 0; velY = 0; drag = null; }
-      else if (!drag) { velY *= .95; rotY += velY + dt * .07; }
+      if (t < 5.5) { rotY = 0; rotX = 0; velY = 0; drag = null; }
+      else if (!drag) { velY *= .95; rotY += velY + dt * (.07 + .5 * sm(clamp01((t - 6.5) / 2)) * (1 - sm(clamp01((t - 11) / 3)))); }
       rose.rotation.set(rotX, rotY, 0); rose.position.set(0, 0, 0);
       const [p, q] = camAt(t);
       cam.position.copy(p); cam.lookAt(q);
@@ -880,18 +933,20 @@ async function main() {
         const [p, q] = camAt(END);
         cam.position.copy(p); ctl.target.copy(q);
         orbit = true; ctl.enabled = true; ctl.autoRotate = !touched; spin0 = rotY;
+        view = 'rose'; setSeg(); U.uFrom.value.set(0, 0, 1); U.uTo.value.set(0, 0, 1); U.uMix.value = 0;
       }
       if (trans) {
-        const k = clamp01((now - trans.s) / 1000 / trans.dur), f = sm(k);
-        formVal = trans.to === 'text' ? trans.f0 * (1 - f) : trans.f0 + (1.16 - trans.f0) * f;
-        const fc = sm(clamp01(trans.to === 'text' ? k * 1.6 : (k - .25) / .75));
+        const k = clamp01((now - trans.s) / 1000 / trans.dur);
+        U.uMix.value = k;
+        U.uRoseW.value = trans.to === 'rose' ? k : U.uFrom.value.z * (1 - k);
+        const fc = sm(clamp01(trans.to === 'rose' ? (k - .25) / .75 : k * 1.6));
         cam.position.lerpVectors(trans.p0, trans.cam1[0], fc);
         ctl.target.lerpVectors(trans.q0, trans.cam1[1], fc);
         rose.position.lerpVectors(trans.pos0, V(0, 0, 0), fc);
         rotX = trans.rx0 * (1 - fc); rotY = trans.ry0 + (trans.ry1 - trans.ry0) * fc;
         rose.rotation.set(rotX, rotY, 0);
         cam.lookAt(ctl.target);
-        if (k >= 1) { trans = null; ctl.enabled = true; spin0 = rotY; }
+        if (k >= 1) { trans = null; ctl.enabled = true; spin0 = rotY; U.uFrom.value.copy(WEIGHT[view]); U.uTo.value.copy(WEIGHT[view]); U.uMix.value = 0; }
       } else {
         if (hold.x || hold.y) moveBy(hold.x * dt * 260, hold.y * dt * 260);
         rotY += hold.spin * dt * 1.6;
@@ -912,10 +967,10 @@ async function main() {
 
     const wall = Math.floor(Date.now() / 1000);
     if (wall !== lastSec) { lastSec = wall; together(new Date()).forEach((s, k) => { since[k].textContent = s; }); }
-    [8.4, 10.6, 12.6, 24.2].forEach((x, k) => ph[k].classList.toggle('on', t >= x));
-    quote.classList.toggle('show', t >= 24.2 && !trans);
+    [0, 5.5, 11, 27].forEach((x, k) => ph[k].classList.toggle('on', t >= x));
+    quote.classList.toggle('show', t >= 27 && !trans);
     quote.classList.toggle('tv', view === 'text');
-    viewBtn.classList.toggle('show', orbit);
+    seg.classList.toggle('show', orbit);
     hint.classList.toggle('show', orbit && !touched);
     again.classList.toggle('show', t >= END);
     const sec = Math.floor(Math.min(t, 99 * 60));

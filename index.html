@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ich liebe dich Romy</title>
-<meta name="claude:search" content="Eine animierte 3D-Rose aus Zehntausenden kleinen Sätzen „Ich liebe dich“ in rund 200 Sprachen. Die Wörter schweben zuerst frei im dunklen Raum, formen dann groß einen Liebesgruß und fliegen danach zu Knospe, Stiel und Blättern zusammen, bis die Rose erblüht. Danach kann man die Rose wie ein 3D-Modell drehen, verschieben und hineinzoomen. Eine romantische Liebeserklärung als generatives Text-Kunstwerk.">
+<meta name="claude:search" content="Eine animierte 3D-Rose aus Zehntausenden kleinen Sätzen „Ich liebe dich“ in rund 200 Sprachen. Die Wörter schweben zuerst frei im dunklen Raum, formen dann groß einen Liebesgruß und fliegen danach zu Knospe, Stiel und Blättern zusammen, bis die Rose erblüht. Unter dem Gruß zählt ein Timer die gemeinsame Zeit. Danach kann man die Rose wie ein 3D-Modell drehen, verschieben und hineinzoomen. Eine romantische Liebeserklärung als generatives Text-Kunstwerk.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=swap" rel="stylesheet">
@@ -16,10 +16,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 'DM Sans',syst
 canvas{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
 .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
-.hud{position:fixed;top:max(20px,env(safe-area-inset-top));left:max(22px,env(safe-area-inset-left));pointer-events:none;display:grid;gap:14px}
-.lbl{font-size:13px;color:var(--mute)}
-.num{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1;letter-spacing:-.01em}
-.num small{font-size:13px;font-weight:400;color:#625a68;margin-left:4px}
 .bar{position:fixed;left:max(22px,env(safe-area-inset-left));right:max(22px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px;color:#5f5865}
 .bar span{display:inline-flex;align-items:center;gap:7px;transition:color .6s}
 .bar i{width:8px;height:8px;border-radius:50%;background:#2b2730;transition:background .6s,box-shadow .6s}
@@ -39,7 +35,10 @@ button:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
 .quote.show{opacity:1;transform:none}
 .quote.away{opacity:0;transition-duration:.8s}
 .quote h1{margin:0;font:500 clamp(44px,8vw,92px)/1.02 'EB Garamond',Georgia,serif;letter-spacing:-.01em;color:#fff3f7;text-shadow:0 0 28px rgba(255,90,140,.55),0 0 2px rgba(255,255,255,.4)}
-.quote p{margin:12px 0 0;font:italic 500 clamp(17px,2.2vw,22px)/1.3 'EB Garamond',Georgia,serif;color:#e7b8c8}
+.quote p{margin:6px 0 0;font:italic 500 clamp(16px,2.1vw,21px)/1.3 'EB Garamond',Georgia,serif;color:#e7b8c8;font-variant-numeric:tabular-nums}
+.quote .since{margin-top:10px}
+.quote #since1{color:#ffe3ec;font-size:clamp(17px,2.3vw,23px)}
+.quote.tv h1{display:none}
 #start{position:fixed;inset:0;z-index:5;display:none;place-items:center;text-align:center;padding:24px;background:radial-gradient(70% 60% at 50% 45%,rgba(120,20,50,.35),rgba(6,7,11,.96) 70%);transition:opacity 1.4s}
 #start.ready{display:grid}
 #start.gone{opacity:0;pointer-events:none}
@@ -51,7 +50,7 @@ button:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
 #mute svg{width:20px;height:20px;fill:none;stroke:#f6eef2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #mute .x{display:none}#mute[aria-pressed=true] .x{display:inline}#mute[aria-pressed=true] .w{display:none}
 #load{position:fixed;inset:0;display:grid;place-items:center;font:italic 500 22px 'EB Garamond',Georgia,serif;color:#c99aab;transition:opacity 1s;pointer-events:none;text-align:center;padding:24px}
-@media (max-width:600px){.num{font-size:24px}.bar{gap:12px}}
+@media (max-width:600px){.bar{gap:12px}.quote{bottom:calc(118px + env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){.quote,.bar span,.bar i,button{transition:none}}
 </style>
 </head>
@@ -59,11 +58,8 @@ button:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
 <div id="load">Ich schreibe „Ich liebe dich“ …</div>
 <div id="start"><div><h2>Für Romy</h2><p>Am schönsten mit Ton</p><button id="go" type="button">Öffnen</button></div></div>
 <div class="vig"></div>
-<div class="hud">
-  <div><div class="lbl">Sätze</div><div class="num"><b id="nS">0</b><small>/ <span id="tS"></span></small></div></div>
-  <div><div class="lbl">Sprachen</div><div class="num"><b id="nL">0</b><small>/ <span id="tL"></span></small></div></div>
 </div>
-<div class="quote" id="quote"><h1>Ich liebe dich Romy</h1><p><span id="qS"></span> Mal, in <span id="qL"></span> Sprachen</p></div>
+<div class="quote" id="quote"><h1>Ich liebe dich Romy</h1><div class="since"><p id="since1"></p><p id="since2"></p><p id="since3"></p></div></div>
 <div class="top"><button id="mute" type="button" aria-label="Musik stumm schalten" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button><button id="view" type="button" aria-pressed="false">Schriftzug</button><button id="again" type="button">Nochmal ansehen</button></div>
 <div class="bar">
   <span id="p0" style="--c:#ff6f98"><i></i>Knospe</span>
@@ -832,12 +828,32 @@ async function main() {
     viewBtn.setAttribute('aria-pressed', String(to === 'text'));
   });
   const fmt = new Intl.NumberFormat('de-DE');
-  $('tS').textContent = $('qS').textContent = fmt.format(N);
-  $('tL').textContent = $('qL').textContent = LANGS.length;
-  const hint = $('hint'), ph = [$('p0'), $('p1'), $('p2'), $('p3')], quote = $('quote'), again = $('again'), clock = $('clock'), nS = $('nS'), nL = $('nL');
+
+  // time together since 8 June 2025, 20:30 (German summer time); the date itself is not shown
+  const SINCE = new Date('2025-06-08T20:30:00+02:00');
+  const pl = (n, one, many) => fmt.format(n) + ' ' + (n === 1 ? one : many);
+  function together(now) {
+    const a = SINCE, b = now;
+    let y = b.getFullYear() - a.getFullYear(), mo = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate();
+    let h = b.getHours() - a.getHours(), mi = b.getMinutes() - a.getMinutes();
+    if (b.getSeconds() < a.getSeconds()) mi--;
+    if (mi < 0) { mi += 60; h--; }
+    if (h < 0) { h += 24; d--; }
+    if (d < 0) { d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); mo--; }
+    if (mo < 0) { mo += 12; y--; }
+    const ms = Math.max(0, b - a);
+    return [
+      [pl(y, 'Jahr', 'Jahre'), pl(mo, 'Monat', 'Monate'), pl(d, 'Tag', 'Tage'), pl(h, 'Stunde', 'Stunden'), pl(mi, 'Minute', 'Minuten')].join(' · '),
+      pl(Math.floor(ms / 864e5), 'Tag', 'Tage') + ' zusammen',
+      pl(Math.floor(ms / 6e4), 'Minute', 'Minuten') + ' · ' + pl(Math.floor(ms / 1e3), 'Sekunde', 'Sekunden')
+    ];
+  }
+  const since = [$('since1'), $('since2'), $('since3')];
+  let lastSec = -1;
+  const hint = $('hint'), ph = [$('p0'), $('p1'), $('p2'), $('p3')], quote = $('quote'), again = $('again'), clock = $('clock');
   const clamp01 = x => Math.min(1, Math.max(0, x));
   const coarse = matchMedia('(pointer: coarse)').matches;
-  let last = performance.now(), lastS = -1;
+  let last = performance.now();
 
   $('load').style.opacity = 0;
   $('start').classList.add('ready');
@@ -894,14 +910,11 @@ async function main() {
     hint.textContent = coarse ? 'Ein Finger: umschauen · Zwei Finger: verschieben, drehen, zoomen · Doppeltippen: zurück' : 'Ziehen: umschauen · Scrollen: zoomen · Rechte Maustaste: verschieben · Strg + Ziehen: drehen · Doppelklick: zurück';
     stars.rotation.y = now * .000006;
 
-    const s = Math.round(N * ap);
-    if (s !== lastS) {
-      lastS = s; nS.textContent = fmt.format(s);
-      let L = 0; while (L < langOrder.length && langOrder[L] <= ap) L++;
-      nL.textContent = L;
-    }
+    const wall = Math.floor(Date.now() / 1000);
+    if (wall !== lastSec) { lastSec = wall; together(new Date()).forEach((s, k) => { since[k].textContent = s; }); }
     [8.4, 10.6, 12.6, 24.2].forEach((x, k) => ph[k].classList.toggle('on', t >= x));
-    quote.classList.toggle('show', t >= 24.2 && view === 'rose' && !trans);
+    quote.classList.toggle('show', t >= 24.2 && !trans);
+    quote.classList.toggle('tv', view === 'text');
     viewBtn.classList.toggle('show', orbit);
     hint.classList.toggle('show', orbit && !touched);
     again.classList.toggle('show', t >= END);

@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ich liebe dich Romy</title>
+<meta name="claude:search" content="Eine animierte 3D-Rose aus Zehntausenden kleinen Sätzen „Ich liebe dich“ in rund 200 Sprachen. Die Wörter schweben zuerst frei im dunklen Raum, formen dann groß einen Liebesgruß und fliegen danach zu Knospe, Stiel und Blättern zusammen, bis die Rose erblüht. Danach kann man die Rose wie ein 3D-Modell drehen, verschieben und hineinzoomen. Eine romantische Liebeserklärung als generatives Text-Kunstwerk.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#06070b;--ink:#f6eef2;--mute:#8a8090;--rose:#ff6f98;--leaf:#5fe3b0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 'DM Sans',system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+canvas{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
+.hud{position:fixed;top:max(20px,env(safe-area-inset-top));left:max(22px,env(safe-area-inset-left));pointer-events:none;display:grid;gap:14px}
+.lbl{font-size:13px;color:var(--mute)}
+.num{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1;letter-spacing:-.01em}
+.num small{font-size:13px;font-weight:400;color:#625a68;margin-left:4px}
+.bar{position:fixed;left:max(22px,env(safe-area-inset-left));right:max(22px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px;color:#5f5865}
+.bar span{display:inline-flex;align-items:center;gap:7px;transition:color .6s}
+.bar i{width:8px;height:8px;border-radius:50%;background:#2b2730;transition:background .6s,box-shadow .6s}
+.bar .on{color:#d9cfdc}
+.bar .on i{background:var(--c);box-shadow:0 0 10px var(--c)}
+.bar em{margin-left:auto;font-style:normal;color:#9a90a0;opacity:0;transition:opacity 1.2s}
+.bar em.show{opacity:1}
+@media (max-width:600px){.bar em{order:9;width:100%;margin-left:0}}
+.bar time{margin-left:auto;font-variant-numeric:tabular-nums}
+button{font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:999px;min-height:44px;padding:0 20px;cursor:pointer;backdrop-filter:blur(8px);transition:background .3s,opacity .8s}
+button:hover{background:rgba(255,255,255,.12)}
+button:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
+.top{position:fixed;top:max(20px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:60vw;pointer-events:none}
+.top button{opacity:0;pointer-events:none}
+.top button.show{opacity:1;pointer-events:auto}
+.quote{position:fixed;left:0;right:0;bottom:calc(56px + 5vh);padding-block:28px;background:radial-gradient(50% 60% at 50% 55%,rgba(6,7,11,.75),transparent);text-align:center;pointer-events:none;padding:0 16px;opacity:0;transform:translateY(14px);transition:opacity 2.4s ease,transform 2.4s ease}
+.quote.show{opacity:1;transform:none}
+.quote.away{opacity:0;transition-duration:.8s}
+.quote h1{margin:0;font:500 clamp(44px,8vw,92px)/1.02 'EB Garamond',Georgia,serif;letter-spacing:-.01em;color:#fff3f7;text-shadow:0 0 28px rgba(255,90,140,.55),0 0 2px rgba(255,255,255,.4)}
+.quote p{margin:12px 0 0;font:italic 500 clamp(17px,2.2vw,22px)/1.3 'EB Garamond',Georgia,serif;color:#e7b8c8}
+#start{position:fixed;inset:0;z-index:5;display:none;place-items:center;text-align:center;padding:24px;background:radial-gradient(70% 60% at 50% 45%,rgba(120,20,50,.35),rgba(6,7,11,.96) 70%);transition:opacity 1.4s}
+#start.ready{display:grid}
+#start.gone{opacity:0;pointer-events:none}
+#start h2{margin:0;font:500 clamp(48px,9vw,96px)/1 'EB Garamond',Georgia,serif;color:#fff3f7;text-shadow:0 0 30px rgba(255,90,140,.5)}
+#start p{margin:14px 0 26px;font:italic 500 19px/1.3 'EB Garamond',Georgia,serif;color:#d9a9ba}
+#start button{opacity:1;pointer-events:auto;font-size:16px;padding:0 30px;background:rgba(255,111,152,.18);border-color:rgba(255,140,175,.45)}
+#mute{display:none;width:44px;padding:0;place-items:center}
+#mute.on{display:grid;opacity:1;pointer-events:auto}
+#mute svg{width:20px;height:20px;fill:none;stroke:#f6eef2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#mute .x{display:none}#mute[aria-pressed=true] .x{display:inline}#mute[aria-pressed=true] .w{display:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:italic 500 22px 'EB Garamond',Georgia,serif;color:#c99aab;transition:opacity 1s;pointer-events:none;text-align:center;padding:24px}
+@media (max-width:600px){.num{font-size:24px}.bar{gap:12px}}
+@media (prefers-reduced-motion:reduce){.quote,.bar span,.bar i,button{transition:none}}
+</style>
+</head>
+<body>
+<div id="load">Ich schreibe „Ich liebe dich“ …</div>
+<div id="start"><div><h2>Für Romy</h2><p>Am schönsten mit Ton</p><button id="go" type="button">Öffnen</button></div></div>
+<div class="vig"></div>
+<div class="hud">
+  <div><div class="lbl">Sätze</div><div class="num"><b id="nS">0</b><small>/ <span id="tS"></span></small></div></div>
+  <div><div class="lbl">Sprachen</div><div class="num"><b id="nL">0</b><small>/ <span id="tL"></span></small></div></div>
+</div>
+<div class="quote" id="quote"><h1>Ich liebe dich Romy</h1><p><span id="qS"></span> Mal, in <span id="qL"></span> Sprachen</p></div>
+<div class="top"><button id="mute" type="button" aria-label="Musik stumm schalten" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button><button id="view" type="button" aria-pressed="false">Schriftzug</button><button id="again" type="button">Nochmal ansehen</button></div>
+<div class="bar">
+  <span id="p0" style="--c:#ff6f98"><i></i>Knospe</span>
+  <span id="p1" style="--c:#5fe3b0"><i></i>Stiel</span>
+  <span id="p2" style="--c:#ff6f98"><i></i>Blüte</span>
+  <span id="p3" style="--c:#ffd1de"><i></i>Für Romy</span>
+  <em id="hint">Ziehen zum Umschauen · Scrollen oder zwei Finger zum Zoomen · Knöpfe rechts: Blume bewegen und drehen</em>
+  <time id="clock">00:00</time>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const LANGS = [
+  { lang: "German", text: "Ich liebe dich" },
+  { lang: "English", text: "I love you" },
+  { lang: "French", text: "Je t'aime" },
+  { lang: "Spanish", text: "Te amo" },
+  { lang: "Portuguese", text: "Eu te amo" },
+  { lang: "Italian", text: "Ti amo" },
+  { lang: "Dutch", text: "Ik hou van je" },
+  { lang: "Swedish", text: "Jag älskar dig" },
+  { lang: "Danish", text: "Jeg elsker dig" },
+  { lang: "Norwegian", text: "Jeg elsker deg" },
+  { lang: "Icelandic", text: "Ég elska þig" },
+  { lang: "Finnish", text: "Minä rakastan sinua" },
+  { lang: "Estonian", text: "Ma armastan sind" },
+  { lang: "Latvian", text: "Es tevi mīlu" },
+  { lang: "Lithuanian", text: "Aš tave myliu" },
+  { lang: "Polish", text: "Kocham cię" },
+  { lang: "Czech", text: "Miluji tě" },
+  { lang: "Slovak", text: "Ľúbim ťa" },
+  { lang: "Slovenian", text: "Ljubim te" },
+  { lang: "Croatian", text: "Volim te" },
+  { lang: "Serbian", text: "Волим те" },
+  { lang: "Bosnian", text: "Volim te" },
+  { lang: "Macedonian", text: "Те сакам" },
+  { lang: "Bulgarian", text: "Обичам те" },
+  { lang: "Romanian", text: "Te iubesc" },
+  { lang: "Hungarian", text: "Szeretlek" },
+  { lang: "Russian", text: "Я тебя люблю" },
+  { lang: "Ukrainian", text: "Я тебе кохаю" },
+  { lang: "Belarusian", text: "Я цябе кахаю" },
+  { lang: "Greek", text: "Σ' αγαπώ" },
+  { lang: "Albanian", text: "Të dua" },
+  { lang: "Irish", text: "Tá grá agam duit" },
+  { lang: "Scottish Gaelic", text: "Tha gaol agam ort" },
+  { lang: "Welsh", text: "Rwy'n dy garu di" },
+  { lang: "Breton", text: "Da garout a ran" },
+  { lang: "Basque", text: "Maite zaitut" },
+  { lang: "Catalan", text: "T'estimo" },
+  { lang: "Galician", text: "Quérote" },
+  { lang: "Luxembourgish", text: "Ech hunn dech gär" },
+  { lang: "Maltese", text: "Inħobbok" },
+  { lang: "Faroese", text: "Eg elski teg" },
+  { lang: "West Frisian", text: "Ik hâld fan dy" },
+  { lang: "Latin", text: "Te amo" },
+  { lang: "Esperanto", text: "Mi amas vin" },
+  { lang: "Yiddish", text: "איך האָב דיך ליב" },
+  { lang: "Turkish", text: "Seni seviyorum" },
+  { lang: "Azerbaijani", text: "Mən səni sevirəm" },
+  { lang: "Turkmen", text: "Men seni söýýärin" },
+  { lang: "Kazakh", text: "Мен сені жақсы көремін" },
+  { lang: "Uzbek", text: "Men seni sevaman" },
+  { lang: "Kyrgyz", text: "Мен сени сүйөм" },
+  { lang: "Tatar", text: "Мин сине яратам" },
+  { lang: "Tajik", text: "Ман туро дӯст медорам" },
+  { lang: "Mongolian", text: "Би чамд хайртай" },
+  { lang: "Georgian", text: "მიყვარხარ" },
+  { lang: "Armenian", text: "Ես քեզ սիրում եմ" },
+  { lang: "Arabic", text: "أحبك" },
+  { lang: "Hebrew", text: "אני אוהב אותך" },
+  { lang: "Persian", text: "دوستت دارم" },
+  { lang: "Urdu", text: "میں تم سے محبت کرتا ہوں" },
+  { lang: "Kurdish", text: "Ez ji te hez dikim" },
+  { lang: "Pashto", text: "زه تا سره مینه لرم" },
+  { lang: "Hindi", text: "मैं तुमसे प्यार करता हूँ" },
+  { lang: "Bengali", text: "আমি তোমাকে ভালোবাসি" },
+  { lang: "Tamil", text: "நான் உன்னைக் காதலிக்கிறேன்" },
+  { lang: "Telugu", text: "నేను నిన్ను ప్రేమిస్తున్నాను" },
+  { lang: "Kannada", text: "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ" },
+  { lang: "Malayalam", text: "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു" },
+  { lang: "Gujarati", text: "હું તને પ્રેમ કરું છું" },
+  { lang: "Punjabi", text: "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ" },
+  { lang: "Odia", text: "ମୁଁ ତୁମକୁ ଭଲ ପାଏ" },
+  { lang: "Marathi", text: "माझं तुझ्यावर प्रेम आहे" },
+  { lang: "Nepali", text: "म तिमीलाई माया गर्छु" },
+  { lang: "Assamese", text: "মই তোমাক ভাল পাওঁ" },
+  { lang: "Sinhala", text: "මම ඔයාට ආදරෙයි" },
+  { lang: "Tibetan", text: "ང་ཁྱེད་རང་ལ་དགའ་པོ་ཡོད།" },
+  { lang: "Mandarin Chinese", text: "我爱你" },
+  { lang: "Cantonese", text: "我愛你" },
+  { lang: "Japanese", text: "愛してる" },
+  { lang: "Korean", text: "사랑해" },
+  { lang: "Vietnamese", text: "Anh yêu em" },
+  { lang: "Thai", text: "ฉันรักเธอ" },
+  { lang: "Lao", text: "ຂ້ອຍຮັກເຈົ້າ" },
+  { lang: "Khmer", text: "ខ្ញុំស្រឡាញ់អ្នក" },
+  { lang: "Burmese", text: "ချစ်တယ်" },
+  { lang: "Indonesian", text: "Aku cinta kamu" },
+  { lang: "Malay", text: "Saya cintakan awak" },
+  { lang: "Tagalog", text: "Mahal kita" },
+  { lang: "Cebuano", text: "Gihigugma tika" },
+  { lang: "Hawaiian", text: "Aloha wau iā ʻoe" },
+  { lang: "Māori", text: "Kei te aroha au ki a koe" },
+  { lang: "Samoan", text: "Ou te alofa iā te oe" },
+  { lang: "Tongan", text: "ʻOku ou ʻofa ʻiate koe" },
+  { lang: "Fijian", text: "Au domoni iko" },
+  { lang: "Swahili", text: "Nakupenda" },
+  { lang: "Amharic", text: "እወድሃለሁ" },
+  { lang: "Somali", text: "Waan ku jeclahay" },
+  { lang: "Oromo", text: "Sin jaalladha" },
+  { lang: "Yoruba", text: "Mo nífẹ̀ẹ́ rẹ" },
+  { lang: "Igbo", text: "A hụrụ m gị n'anya" },
+  { lang: "Hausa", text: "Ina son ka" },
+  { lang: "Zulu", text: "Ngiyakuthanda" },
+  { lang: "Xhosa", text: "Ndiyakuthanda" },
+  { lang: "Afrikaans", text: "Ek het jou lief" },
+  { lang: "Shona", text: "Ndinokuda" },
+  { lang: "Kinyarwanda", text: "Ndagukunda" },
+  { lang: "Malagasy", text: "Tiako ianao" },
+  { lang: "Sesotho", text: "Ke a o rata" },
+  { lang: "Setswana", text: "Ke a go rata" },
+  { lang: "Lingala", text: "Nalingi yo" },
+  { lang: "Wolof", text: "Dama la nob" },
+  { lang: "Haitian Creole", text: "Mwen renmen ou" },
+  { lang: "Quechua", text: "Munakuyki" },
+  { lang: "Guaraní", text: "Rohayhu" },
+  { lang: "Nahuatl", text: "Nimitztlazohtla" },
+  { lang: "Navajo", text: "Ayóó ánííníshní" },
+  { lang: "Inuktitut", text: "ᓇᒡᓕᒋᕙᒋᑦ" },
+  { lang: "Romansh", text: "Jau t'am" },
+  { lang: "Corsican", text: "Ti tengu caru" },
+  { lang: "Sicilian", text: "Ti amu" },
+  { lang: "Neapolitan", text: "Te voglio bene" },
+  { lang: "Venetian", text: "Te vojo ben" },
+  { lang: "Friulian", text: "Ti vuei ben" },
+  { lang: "Occitan", text: "T'aimi" },
+  { lang: "Asturian", text: "Quiérote" },
+  { lang: "Low German", text: "Ik hebb di leev" },
+  { lang: "Bavarian", text: "I mog di" },
+  { lang: "Swiss German", text: "I ha di gärn" },
+  { lang: "Cornish", text: "My a'th kar" },
+  { lang: "Manx", text: "Ta graih aym ort" },
+  { lang: "Upper Sorbian", text: "Lubuju će" },
+  { lang: "Kashubian", text: "Kòcham cë" },
+  { lang: "Northern Sami", text: "Mun ráhkistan du" },
+  { lang: "Romani", text: "Kamav tut" },
+  { lang: "Interlingua", text: "Io te ama" },
+  { lang: "Interlingue", text: "Yo ama te" },
+  { lang: "Ido", text: "Me amas tu" },
+  { lang: "Volapük", text: "Löfob oli" },
+  { lang: "Toki Pona", text: "mi olin e sina" },
+  { lang: "Lojban", text: "mi prami do" },
+  { lang: "Bashkir", text: "Мин һине яратам" },
+  { lang: "Chuvash", text: "Эпӗ сана юратап" },
+  { lang: "Uyghur", text: "مەن سېنى ياخشى كۆرىمەن" },
+  { lang: "Crimean Tatar", text: "Men seni sevem" },
+  { lang: "Udmurt", text: "Мон тонэ яратӥсько" },
+  { lang: "Konkani", text: "हांव तुजेर मोग करता" },
+  { lang: "Bhojpuri", text: "हम तोहसे प्यार करेनी" },
+  { lang: "Sindhi", text: "مان توسان پيار ڪريان ٿو" },
+  { lang: "Meitei", text: "ꯑꯩ ꯅꯪꯕꯨ ꯅꯨꯡꯁꯤ" },
+  { lang: "Mizo", text: "Ka hmangaih che" },
+  { lang: "Khasi", text: "Nga ieit ia me" },
+  { lang: "Hakka", text: "𠊎愛你" },
+  { lang: "Shanghainese", text: "我爱侬" },
+  { lang: "Taiwanese Hokkien", text: "Guá ài lí" },
+  { lang: "Javanese", text: "Aku tresna marang kowé" },
+  { lang: "Sundanese", text: "Abdi bogoh ka anjeun" },
+  { lang: "Ilocano", text: "Ay-ayaten ka" },
+  { lang: "Hiligaynon", text: "Palangga ta ka" },
+  { lang: "Bikol", text: "Namumutan ta ka" },
+  { lang: "Kapampangan", text: "Kaluguran daka" },
+  { lang: "Waray", text: "Hinigugma ko ikaw" },
+  { lang: "Chamorro", text: "Hu guaiya hao" },
+  { lang: "Tetum", text: "Ha'u hadomi o" },
+  { lang: "Hmong", text: "Kuv hlub koj" },
+  { lang: "Tahitian", text: "Ua here vau ia oe" },
+  { lang: "Tok Pisin", text: "Mi laikim yu tumas" },
+  { lang: "Bislama", text: "Mi lavem yu" },
+  { lang: "Kirundi", text: "Ndagukunda" },
+  { lang: "Luganda", text: "Nkwagala" },
+  { lang: "Chichewa", text: "Ndimakukonda" },
+  { lang: "Kikuyu", text: "Nĩngwendete" },
+  { lang: "Ewe", text: "Melɔ̃ wò" },
+  { lang: "Twi", text: "Me dɔ wo" },
+  { lang: "Bambara", text: "M b'i fɛ" },
+  { lang: "Fula", text: "Mi yiɗi ma" },
+  { lang: "Kabyle", text: "Ḥemmleɣ-kem" },
+  { lang: "Sepedi", text: "Ke a go rata" },
+  { lang: "Tsonga", text: "Ndza ku rhandza" },
+  { lang: "Venda", text: "Ndi a ni funa" },
+  { lang: "Swati", text: "Ngiyakutsandza" },
+  { lang: "Northern Ndebele", text: "Ngiyakuthanda" },
+  { lang: "Kikongo", text: "Mono ke zola nge" },
+  { lang: "Sango", text: "Mbi ye mo" },
+  { lang: "Dholuo", text: "Aheri" },
+  { lang: "Bemba", text: "Nalikutemwa" },
+  { lang: "Mauritian Creole", text: "Mo kontan twa" },
+  { lang: "Seychellois Creole", text: "Mon kontan ou" },
+  { lang: "Krio", text: "A lɛk yu" },
+  { lang: "Ga", text: "Misumɔ bo" },
+  { lang: "Egyptian Arabic", text: "بحبك" },
+  { lang: "Moroccan Arabic", text: "كنبغيك" },
+  { lang: "Tunisian Arabic", text: "نحبك" },
+  { lang: "Sorani Kurdish", text: "خۆشم دەوێیت" },
+  { lang: "Dari", text: "دوستت دارم" },
+  { lang: "Cherokee", text: "ᏍᎩᎨᏳᎢ" },
+  { lang: "Cree", text: "ᑭᓵᑭᐦᐃᑎᐣ" },
+  { lang: "Ojibwe", text: "Gizaagi'in" },
+  { lang: "Greenlandic", text: "Asavakkit" },
+  { lang: "Lakota", text: "Tȟečhíȟila" },
+  { lang: "Mohawk", text: "Konnorónhkwa" },
+  { lang: "Cheyenne", text: "Nemehotatse" },
+  { lang: "Papiamento", text: "Mi ta stimabo" },
+  { lang: "Jamaican Patois", text: "Mi love yuh" },
+  { lang: "Sranan Tongo", text: "Mi lobi yu" },
+];
+const NAME = 'Romy';
+const N = 28000;
+const $ = id => document.getElementById(id);
+
+/* ---------- seeded random ---------- */
+let seed = 20261215;
+const R = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const rnd = (a, b) => a + (b - a) * R();
+const pick = a => a[Math.floor(R() * a.length)];
+
+/* ---------- the rose surface ----------
+   One spiral surface: x runs from the heart of the flower to the petal rim,
+   th winds around the flower (3.6 petals per turn, outer petals first).
+   Petal tops are rounded, rims roll outward, and the bloom uniform opens
+   the bud from the outside in. The same formula runs on CPU (sampling)
+   and GPU (animation). */
+const TH0 = -2 * Math.PI, TH1 = 15 * Math.PI, SC = 1.25;
+
+const ROSE = `
+vec3 roseP(float x,float th){
+  float n=clamp((th+2.0*PI)/(17.0*PI),0.0,1.0);
+  float b=clamp((uBloom-n*0.35)/0.65,0.0,1.0); b=b*b*(3.0-2.0*b);
+  float phO=1.15-0.73*pow(n,0.75);
+  float ph=phO*mix(0.46,1.0,b)*(1.0-(1.0-b)*0.85*x*x);
+  float m=mod(3.6*th,2.0*PI)/PI-1.0;
+  float q=1.25*m*m-0.25;
+  float X=1.0-0.5*q*q;
+  float c=1.27689*x-1.0;
+  float y=1.95653*x*x*c*c*sin(ph)*mix(0.25,1.0,b);
+  float r=X*(x*sin(ph)+y*cos(ph));
+  float h=X*(x*cos(ph)-y*sin(ph))+0.006*sin(uTime*1.1+th*0.7)*x;
+  return vec3(r*sin(th),h,r*cos(th))*${SC.toFixed(3)};
+}
+`;
+const VS = `
+uniform float uAppear,uWord,uForm,uBloom,uTime;
+const float PI=3.14159265;
+attribute vec4 aA,aB,aC,aS,aUv,aM,aE,aL; attribute vec3 aCol;
+varying vec2 vUv; varying vec3 vCol; varying float vA;
+${ROSE}
+void main(){
+  float kind=aM.w, sd=aE.z;
+  float bh=aM.y, bw=bh*aM.x;
+  vec3 Pv;
+  if(kind<1.5){
+    float x0=aA.x, t0=aA.y, e=0.003;
+    vec3 P0=roseP(x0,t0);
+    float Lt=max(length(roseP(x0,t0+e)-P0)/e,0.03);
+    float Lx=max(length(roseP(x0+e,t0)-P0)/e,0.05);
+    float px,pt;
+    if(kind<0.5){ pt=t0+clamp(position.x*bw/Lt,-0.7,0.7); px=x0-position.y*bh/Lx; }
+    else { px=x0+position.x*bw/Lx; pt=t0+position.y*bh/Lt; }
+    Pv=roseP(clamp(px,0.02,1.03),pt);
+  } else {
+    vec3 T=aB.xyz, Nn=aC.xyz, B=normalize(cross(Nn,T));
+    Pv=aA.xyz+T*position.x*bw+B*position.y*bh;
+  }
+  vec3 S=aS.xyz+vec3(sin(uTime*0.23+sd*20.0)*0.18,sin(uTime*0.31+sd*13.0)*0.07,cos(uTime*0.17+sd*9.0)*0.1);
+  float tw=clamp((uWord-fract(sd*7.31)*0.45)/0.55,0.0,1.0);
+  float ew=tw*tw*tw*(tw*(tw*6.0-15.0)+10.0);
+  vec3 C=mix(S,aL.xyz+vec3(0.0,0.004*sin(uTime*1.3+sd*30.0),0.0),ew);
+  vec3 Sv=C+vec3(position.x*bw,position.y*bh,0.0)*mix(aE.w,aL.w,ew);
+  float t=clamp((uForm-aE.x)/0.42,0.0,1.0);
+  float ee=t*t*t*(t*(t*6.0-15.0)+10.0);
+  float a=sd*40.0+ee*2.4;
+  vec3 pos=mix(Sv,Pv,ee)+vec3(sin(a),0.5,cos(a))*sin(ee*PI)*0.45+vec3(cos(sd*31.0),sin(sd*17.0),0.4)*sin(ew*PI)*0.35*(1.0-ee);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.0);
+  vUv=vec2(mix(aUv.x,aUv.z,uv.x),mix(aUv.w,aUv.y,uv.y));
+  float ap=smoothstep(aE.y,aE.y+0.035,uAppear);
+  float lw=ew*(1.0-ee);
+  vA=mix(aM.z*ap,0.42*ap,lw);
+  if(kind<1.5) vA*=mix(1.0,mix(0.42,1.0,smoothstep(0.0,0.7,uBloom)),ee);
+  vCol=mix(aCol,vec3(1.0,0.36,0.56),lw);
+}`;
+const FS = `
+uniform sampler2D uTex;
+varying vec2 vUv; varying vec3 vCol; varying float vA;
+void main(){ float a=texture2D(uTex,vUv).a*vA; if(a<0.004) discard; gl_FragColor=vec4(vCol,a); }`;
+
+// dark petal body: hides what is behind a petal and gives the rose its shape
+const OVS = `
+uniform float uForm,uBloom,uTime;
+const float PI=3.14159265;
+varying float vL; varying float vX;
+${ROSE}
+void main(){
+  float x=position.x, th=position.y;
+  vec3 P=roseP(x,th);
+  vec3 n=normalize(cross(roseP(x+0.003,th)-P,roseP(x,th+0.003)-P));
+  vec3 wn=normalize(mat3(modelMatrix)*n);
+  vL=abs(dot(wn,normalize(vec3(0.35,0.85,0.4))));
+  vX=x;
+  P*=smoothstep(0.7,1.08,uForm);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.0);
+}`;
+const OFS = `
+varying float vL; varying float vX;
+void main(){ vec3 c=mix(vec3(0.025,0.01,0.017),vec3(0.32,0.05,0.12),vL*vL*(0.45+0.55*vX)); gl_FragColor=vec4(c,1.0); }`;
+
+// CPU copy of the open rose, used to spread the words evenly over the petals
+function roseOpen(x, th) {
+  const n = Math.min(1, Math.max(0, (th + 2 * Math.PI) / (17 * Math.PI)));
+  const phO = 1.15 - .73 * Math.pow(n, .75);
+  const m = ((3.6 * th) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) / Math.PI - 1;
+  const q = 1.25 * m * m - .25, X = 1 - .5 * q * q, c = 1.27689 * x - 1;
+  const y = 1.95653 * x * x * c * c * Math.sin(phO);
+  const r = X * (x * Math.sin(phO) + y * Math.cos(phO)), h = X * (x * Math.cos(phO) - y * Math.sin(phO));
+  return [r * Math.sin(th) * SC, h * SC, r * Math.cos(th) * SC];
+}
+function area(x, th) {
+  const e = 1e-3, p = roseOpen(x, th), a = roseOpen(x + e, th), b = roseOpen(x, th + e);
+  const u = [a[0] - p[0], a[1] - p[1], a[2] - p[2]], v = [b[0] - p[0], b[1] - p[1], b[2] - p[2]];
+  return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / (e * e);
+}
+let maxArea = 0;
+for (let k = 0; k < 4000; k++) maxArea = Math.max(maxArea, area(rnd(.1, 1), rnd(TH0, TH1)));
+function sampleRose(xMin, xMax) {
+  for (;;) { const x = rnd(xMin, xMax), th = rnd(TH0, TH1); if (R() * maxArea < area(x, th)) return [x, th]; }
+}
+
+/* ---------- text atlas: every language + Romy ---------- */
+async function atlas() {
+  try { await Promise.race([document.fonts.load('500 54px "EB Garamond"'), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+  const phrases = LANGS.map(l => l.text + ' ' + NAME);
+  const W = 4096, row = 74, fs = 52;
+  const font = `500 ${fs}px "EB Garamond", "Noto Serif", "Times New Roman", serif`;
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  g.font = font;
+  let x = 0, y = 0;
+  const rects = phrases.map(p => {
+    const w = Math.ceil(g.measureText(p).width) + 24;
+    if (x + w > W) { x = 0; y += row; }
+    const r = { x, y, w }; x += w; return r;
+  });
+  let H = 1; while (H < y + row) H *= 2;
+  c.width = W; c.height = H;
+  g.font = font; g.fillStyle = '#fff'; g.textBaseline = 'middle';
+  rects.forEach((r, i) => g.fillText(phrases[i], r.x + 12, r.y + row / 2 + 3));
+  return { c, uv: rects.map(r => [r.x / W, r.y / H, (r.x + r.w) / W, (r.y + row) / H]), asp: rects.map(r => r.w / row) };
+}
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const STEM_LEN = 2.35;
+const stemAt = s => V(.035 * Math.sin(s * 2.8), -.06 - STEM_LEN * s, .02 * Math.sin(s * 2.1 + .4));
+
+const LEAF = [0x3fd69c, 0x5fe3b0, 0x2bbd86, 0x7aeec4];
+const lerpHex = (a, b, f) => new THREE.Color(a).lerp(new THREE.Color(b), f);
+const rgb = (c, k = 1) => [c.r * k, c.g * k, c.b * k];
+
+/* ---------- soft romantic music, played live with Web Audio ----------
+   Piano arpeggios, a warm pad, a low bass and a small melody over
+   Fmaj7 - Am7 - Bbmaj7 - C, about 66 bpm, with a long reverb. */
+function Music() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  const master = ctx.createGain(); master.gain.value = 0;
+  const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 5200;
+  master.connect(tone).connect(ctx.destination);
+  const dry = ctx.createGain(); dry.gain.value = .7; dry.connect(master);
+  const verb = ctx.createConvolver(), wet = ctx.createGain(); wet.gain.value = .55;
+  const len = ctx.sampleRate * 4, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+  verb.buffer = ir; verb.connect(wet).connect(master);
+  const bus = ctx.createGain(); bus.connect(dry); bus.connect(verb);
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  function key(m, t, dur, vel) {            // soft piano-like note
+    const g = ctx.createGain(), o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain();
+    o1.type = 'sine'; o1.frequency.value = hz(m); o2.type = 'triangle'; o2.frequency.value = hz(m) * 2; g2.gain.value = .12;
+    o1.connect(g); o2.connect(g2).connect(g); g.connect(bus);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + .01);
+    g.gain.exponentialRampToValueAtTime(vel * .35, t + .45); g.gain.exponentialRampToValueAtTime(.0001, t + dur + 1.6);
+    o1.start(t); o2.start(t); o1.stop(t + dur + 1.7); o2.stop(t + dur + 1.7);
+  }
+  function pad(ms, t, dur) {                // warm chord bed
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 850; f.Q.value = .4;
+    const g = ctx.createGain(); g.connect(bus); f.connect(g);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.032, t + 1.4); g.gain.setValueAtTime(.032, t + dur - .3); g.gain.linearRampToValueAtTime(0, t + dur + 1.6);
+    ms.forEach(m => [-5, 5].forEach(c => { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = hz(m); o.detune.value = c; o.connect(f); o.start(t); o.stop(t + dur + 1.7); }));
+  }
+  function bass(m, t, dur) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = hz(m);
+    o.connect(g).connect(bus);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .8);
+    o.start(t); o.stop(t + dur + .9);
+  }
+
+  const CH = [[53, 57, 60, 64], [57, 60, 64, 67], [58, 62, 65, 69], [48, 55, 60, 64]];   // Fmaj7 Am7 Bbmaj7 C
+  const ROOT = [41, 45, 46, 48];
+  const ARP = [0, 1, 2, 3, 2, 1, 3, 2];
+  const MEL = [
+    [[0, 81, 1.5], [1.5, 79, .5], [2, 77, 2]], [[0, 76, 1], [1, 79, 1], [2, 81, 2]],
+    [[0, 77, 1.5], [1.5, 74, .5], [2, 74, 2]], [[0, 76, 1], [1, 79, 1], [2, 72, 2]],
+    [[0, 81, 1], [1, 84, 1], [2, 81, 1], [3, 79, 1]], [[0, 76, 3]],
+    [[0, 77, 1], [1, 74, 1], [2, 77, 1], [3, 81, 1]], [[0, 79, 2], [2, 76, 2]]
+  ];
+  const beat = 60 / 66, barLen = beat * 4;
+  let bar = 0, next = 0, timer = null, muted = false;
+
+  function schedule() {
+    while (next < ctx.currentTime + 2) {
+      const c = bar % 4, cyc = Math.floor(bar / 8);
+      pad(CH[c], next, barLen); bass(ROOT[c], next, barLen * .9);
+      ARP.forEach((k, j) => key(CH[c][k] + 12, next + j * beat / 2, beat / 2, .045 + (j % 4 === 0 ? .015 : 0)));
+      if (cyc % 2 === 1) MEL[bar % 8].forEach(([b, m, d]) => key(m, next + b * beat, d * beat, .06));
+      next += barLen; bar++;
+    }
+  }
+  return {
+    start() {
+      ctx.resume();
+      next = ctx.currentTime + .15; schedule(); timer = setInterval(schedule, 250);
+      master.gain.setValueAtTime(0, ctx.currentTime); master.gain.linearRampToValueAtTime(.32, ctx.currentTime + 4);
+    },
+    toggle() {
+      muted = !muted;
+      const n = ctx.currentTime; master.gain.cancelScheduledValues(n); master.gain.setValueAtTime(master.gain.value, n);
+      master.gain.linearRampToValueAtTime(muted ? 0 : .32, n + .6);
+      return muted;
+    },
+    pause(p) { if (p) ctx.suspend(); else ctx.resume(); }
+  };
+}
+
+/* ---------- main ---------- */
+async function main() {
+  if (!window.THREE) throw new Error('three');
+  const A = await atlas();
+
+  const arr = n => new Float32Array(N * n);
+  const aA = arr(4), aB = arr(4), aC = arr(4), aS = arr(4), aUv = arr(4), aM = arr(4), aE = arr(4), aCol = arr(3);
+  const langMin = new Array(LANGS.length).fill(2);
+
+  const nStem = 1500, nLeaf = 1900, nSepal = 420;
+  const nRose = N - nStem - nLeaf - nSepal;
+
+  let i = 0;
+  const put = (o) => {
+    const li = i < LANGS.length ? i : (R() < .2 ? 0 : Math.floor(R() * LANGS.length));
+    const hero = R() < .012;
+    const appear = hero ? R() * .5 : R() * .985;
+    langMin[li] = Math.min(langMin[li], appear);
+    const de = li === 0 ? 1.2 : 1;
+    aA.set(o.a, i * 4); aB.set(o.b || [0, 0, 0, 0], i * 4); aC.set(o.c || [0, 0, 0, 0], i * 4);
+    aS.set(hero ? [rnd(-2.2, 2.2), rnd(-2.2, .6), rnd(.6, 2.6), 0] : [rnd(-4.4, 4.4), rnd(-3.2, 1.8), rnd(-4.5, 1.4), 0], i * 4);
+    aUv.set(A.uv[li], i * 4);
+    aM.set([A.asp[li], o.h * de, o.alpha, o.kind], i * 4);
+    aE.set([o.delay, appear, R(), hero ? rnd(3.5, 6.5) : 1], i * 4);
+    aCol.set(o.col, i * 3);
+    i++;
+  };
+
+  // petals: body, rounded rims, and the seams between petals
+  for (let k = 0; k < nRose; k++) {
+    const f = R();
+    let x, th, kind = 0, alpha = .95, h = rnd(.012, .021);
+    if (f < .76) { [x, th] = sampleRose(.1, .95); }
+    else if (f < .94) { [x, th] = sampleRose(.96, 1); alpha = 1; h = rnd(.009, .014); }
+    else {
+      for (;;) { const j = Math.floor(rnd(TH0, TH1) * 3.6 / (2 * Math.PI)); th = j * 2 * Math.PI / 3.6 + rnd(-.02, .02); x = rnd(.25, 1); if (th > TH0 && th < TH1 && R() * maxArea < area(x, th)) break; }
+      kind = 1; alpha = .9; h = rnd(.009, .013);
+    }
+    const n = (th - TH0) / (TH1 - TH0);
+    const c = lerpHex(0xff5a7e, 0xff1f48, Math.pow(n, .7)).lerp(new THREE.Color(0xffa0b4), f >= .76 && f < .94 ? .4 : 0);
+    const shade = .55 + .45 * Math.min(1, x * 1.3);
+    put({ a: [x, th, 0, 0], h, alpha: alpha * .85 * (1 - .25 * n), kind, delay: .03 + (1 - n) * .22 + R() * .26, col: rgb(c, shade * rnd(.95, 1.05)) });
+  }
+  // stem
+  for (let k = 0; k < nStem; k++) {
+    const s = Math.pow(R(), .9), a = R() * Math.PI * 2, r = .038;
+    const c = stemAt(s), T = stemAt(s + .01).sub(stemAt(s - .01)).normalize().negate();
+    const radial = V(Math.cos(a), 0, Math.sin(a)); radial.sub(T.clone().multiplyScalar(radial.dot(T))).normalize();
+    const P = c.add(radial.clone().multiplyScalar(r));
+    put({ a: [P.x, P.y, P.z, 0], b: [T.x, T.y, T.z, 0], c: [radial.x, radial.y, radial.z, 0], h: rnd(.011, .016), alpha: .6 * Math.min(1, .25 + s * 5), kind: 2, delay: .3 + s * .25 + R() * .12, col: rgb(new THREE.Color(pick(LEAF)), .85) });
+  }
+  // leaves: rounded, arched, with a bright midrib
+  const leaves = [{ s: .42, dir: V(1, .5, .25), len: .78 }, { s: .6, dir: V(-1, .45, -.2), len: .72 }, { s: .76, dir: V(.3, .4, -1), len: .58 }];
+  for (let k = 0; k < nLeaf; k++) {
+    const lf = leaves[k % 5 === 4 ? 2 : k % 2];
+    const d = lf.dir.clone().normalize(), up = V(0, 1, 0);
+    const side = d.clone().cross(up).normalize(), nrm = side.clone().cross(d).normalize();
+    const l = Math.sqrt(R()), wMax = .4 * lf.len * Math.sin(Math.PI * Math.pow(l, .7));
+    const mid = R() < .13;
+    const w = mid ? rnd(-.008, .008) : (R() * 2 - 1) * wMax;
+    const arch = .22 * lf.len * Math.sin(Math.PI * l * .9) - .3 * lf.len * l * l;
+    const cup = .3 * w * w / Math.max(.05, wMax);
+    const P = stemAt(lf.s).add(d.clone().multiplyScalar(l * lf.len)).add(side.clone().multiplyScalar(w)).add(nrm.clone().multiplyScalar(cup)).add(up.clone().multiplyScalar(arch));
+    const slope = .22 * Math.PI * .9 * Math.cos(Math.PI * l * .9) - .6 * l;
+    const T = d.clone().add(up.clone().multiplyScalar(slope)).normalize();
+    put({ a: [P.x, P.y, P.z, 0], b: [T.x, T.y, T.z, 0], c: [nrm.x, nrm.y, nrm.z, 0], h: rnd(.009, .014), alpha: mid ? .75 : .5, kind: 2, delay: .52 + R() * .24, col: rgb(new THREE.Color(pick(LEAF)), mid ? 1.1 : .9) });
+  }
+  // sepals under the flower
+  for (let k = 0; k < nSepal; k++) {
+    const j = k % 5, ang = j * Math.PI * 2 / 5 + .3, l = R();
+    const P = V(Math.cos(ang), 0, Math.sin(ang)).multiplyScalar(.05 + l * .32).add(V(0, -.06 - .2 * l * l, 0));
+    P.add(V(-Math.sin(ang), 0, Math.cos(ang)).multiplyScalar((R() * 2 - 1) * .045 * Math.sin(Math.PI * l)));
+    const T = V(Math.cos(ang), -.8 * l, Math.sin(ang)).normalize();
+    put({ a: [P.x, P.y, P.z, 0], b: [T.x, T.y, T.z, 0], c: [0, 1, 0, 0], h: rnd(.009, .013), alpha: .4, kind: 2, delay: .45 + R() * .2, col: rgb(new THREE.Color(pick(LEAF)), .9) });
+  }
+  const langOrder = langMin.slice().sort((a, b) => a - b);
+
+  /* ---------- three.js scene ---------- */
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x06070b, 1);
+  document.body.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(45, 1, .01, 100);
+
+  const tex = new THREE.CanvasTexture(A.c);
+  tex.flipY = false; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+
+  // each word is a strip of 8 segments so it can bend along the petal
+  const plane = new THREE.PlaneGeometry(1, 1, 8, 1);
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.index = plane.index;
+  geo.setAttribute('position', plane.attributes.position);
+  geo.setAttribute('uv', plane.attributes.uv);
+  const IA = (a, n) => new THREE.InstancedBufferAttribute(a, n);
+  Object.entries({ aA, aB, aC, aS, aUv, aM, aE }).forEach(([k, v]) => geo.setAttribute(k, IA(v, 4)));
+  geo.setAttribute('aCol', IA(aCol, 3));
+  geo.instanceCount = N;
+
+  const U = { uAppear: { value: 0 }, uWord: { value: 0 }, uForm: { value: 0 }, uBloom: { value: 0 }, uTime: { value: 0 }, uTex: { value: tex } };
+  const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false;
+  const PS = 24, NX = 40, NT = Math.round((TH1 - TH0) * 3.6 / (2 * Math.PI) * PS);
+  const og = new THREE.BufferGeometry(), ov = new Float32Array((NX + 1) * (NT + 1) * 3), oi = [];
+  for (let a = 0; a <= NX; a++) for (let b = 0; b <= NT; b++) ov.set([.02 + .98 * a / NX, TH0 + (TH1 - TH0) * b / NT, 0], (a * (NT + 1) + b) * 3);
+  for (let a = 0; a < NX; a++) for (let b = 0; b < NT; b++) { const p = a * (NT + 1) + b, q = p + NT + 1; oi.push(p, q, p + 1, q, q + 1, p + 1); }
+  og.setAttribute('position', new THREE.BufferAttribute(ov, 3)); og.setIndex(oi);
+  const omat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: OVS, fragmentShader: OFS, side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 3.5, polygonOffsetUnits: 12 });
+  const body = new THREE.Mesh(og, omat); body.frustumCulled = false; body.renderOrder = 0; mesh.renderOrder = 1;
+  const rose = new THREE.Group(); rose.add(body, mesh); scene.add(rose);
+
+  // faint stars
+  const sp = new Float32Array(900 * 3);
+  for (let k = 0; k < 900; k++) { const v = V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(14, 30)); sp.set([v.x, v.y, v.z], k * 3); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xb8a4c8, size: 1.4, sizeAttenuation: false, transparent: true, opacity: .55 }));
+  stars.renderOrder = -1;
+  scene.add(stars);
+
+  /* ---------- camera: one smooth spline through all key views ---------- */
+  const CY = -.6;
+  const KEYS = [
+    [0, V(0, -.25, 7.4), V(0, -.3, 0)],
+    [3, V(0, -.3, 6.3), V(0, -.3, 0)],
+    [8, V(0, -.3, 6.15), V(0, -.3, 0)],
+    [12.4, V(0, .05, 5.3), V(0, CY + .05, 0)],
+    [16.8, V(.35, 2.35, 2.9), V(0, .5, 0)],
+    [19.6, V(.55, 1.85, .95), V(0, .6, 0)],
+    [21.6, V(.1, 1.38, .26), V(0, .5, 0)],
+    [26.2, V(0, 1.25, 5.0), V(0, -.5, 0)]
+  ];
+  const posC = new THREE.CatmullRomCurve3(KEYS.map(k => k[1]), false, 'centripetal');
+  const tgtC = new THREE.CatmullRomCurve3(KEYS.map(k => k[2]), false, 'centripetal');
+  const sm = x => x * x * (3 - 2 * x);
+  function camAt(t) {
+    const n = KEYS.length - 1;
+    if (t >= KEYS[n][0]) return [KEYS[n][1].clone(), KEYS[n][2].clone()];
+    let k = 0; while (k < n - 1 && t > KEYS[k + 1][0]) k++;
+    let f = Math.max(0, (t - KEYS[k][0]) / (KEYS[k + 1][0] - KEYS[k][0]));
+    if (k === 0) f = f * f;                       // gentle start
+    if (k === n - 1) f = sm(f);                   // gentle arrival
+    const u = (k + f) / n;
+    return [posC.getPoint(u), tgtC.getPoint(u)];
+  }
+
+  function resize() {
+    const w = innerWidth, h = innerHeight, asp = w / h;
+    renderer.setSize(w, h, false);
+    cam.aspect = asp;
+    const hf = 2 * Math.atan(Math.tan(25 * Math.PI / 180) / asp) * 180 / Math.PI;
+    cam.fov = Math.min(74, Math.max(42, hf));
+    cam.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize); resize();
+
+  /* ---------- "Ich liebe dich Romy" written with the words ---------- */
+  {
+    const lines = innerWidth / innerHeight < .9 ? ['Ich liebe', 'dich', 'Romy'] : ['Ich liebe dich', 'Romy'];
+    const fs = 220, c = document.createElement('canvas'), g = c.getContext('2d');
+    const font = `500 ${fs}px "EB Garamond", Georgia, serif`;
+    g.font = font;
+    const cw = Math.ceil(Math.max(...lines.map(l => g.measureText(l).width))) + 40, ch = Math.ceil(lines.length * fs * .98) + 40;
+    c.width = cw; c.height = ch;
+    g.font = font; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((l, k) => g.fillText(l, cw / 2, 20 + fs * .98 * (k + .5)));
+    const px = g.getImageData(0, 0, cw, ch).data, pts = [];
+    for (let y = 0; y < ch; y += 2) for (let x = 0; x < cw; x += 2) if (px[(y * cw + x) * 4 + 3] > 140) pts.push(x, y);
+    const D = 6.2, halfH = D * Math.tan(cam.fov * Math.PI / 360), halfW = halfH * cam.aspect, ca = cw / ch;
+    const W = Math.min(1.72 * halfW, 1.25 * halfH * ca), H = W / ca, lineH = H / lines.length, LY = -.3;
+    const aL = new Float32Array(N * 4), np = pts.length / 2;
+    for (let k = 0; k < N; k++) {
+      const j = Math.floor(R() * np) * 2;
+      const x = (pts[j] + R() * 2 - cw / 2) / cw * W, y = -(pts[j + 1] + R() * 2 - ch / 2) / ch * H + LY;
+      aL.set([x, y, rnd(-.04, .04), lineH * rnd(.009, .014) / aM[k * 4 + 1]], k * 4);
+    }
+    geo.setAttribute('aL', IA(aL, 4));
+  }
+
+  /* ---------- interaction ----------
+     During the animation a drag turns the rose. Once it has finished:
+     one finger / left drag looks around, two fingers move, twist and pinch
+     the flower (mouse: right or Shift drag moves, Ctrl drag spins, wheel zooms),
+     double tap / double click resets the view. */
+  let drag = null, rotY = 0, rotX = 0, velY = 0, orbit = false, touched = false, spin0 = 0;
+  const cv = renderer.domElement;
+  const ctl = new THREE.OrbitControls(cam, cv);
+  Object.assign(ctl, { enabled: false, enableDamping: true, dampingFactor: .08, rotateSpeed: .6, zoomSpeed: .9, enablePan: false, minDistance: .12, maxDistance: 9, autoRotateSpeed: .45 });
+  ctl.touches.TWO = -1;   // two-finger gestures are handled below
+  const user = () => { touched = true; ctl.autoRotate = false; };
+  ctl.addEventListener('start', user);
+
+  const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _o = new THREE.Vector3();
+  function moveBy(dx, dy) {   // screen pixels -> world units at the depth of the view centre
+    const k = 2 * cam.position.distanceTo(ctl.target) * Math.tan(cam.fov * Math.PI / 360) / innerHeight;
+    _r.setFromMatrixColumn(cam.matrixWorld, 0); _u.setFromMatrixColumn(cam.matrixWorld, 1);
+    rose.position.addScaledVector(_r, dx * k).addScaledVector(_u, -dy * k);
+    rose.position.clampLength(0, 4);
+  }
+  function zoomBy(s) {
+    _o.copy(cam.position).sub(ctl.target);
+    _o.setLength(Math.max(ctl.minDistance, Math.min(ctl.maxDistance, _o.length() * s)));
+    cam.position.copy(ctl.target).add(_o);
+  }
+  function resetView() {
+    rose.position.set(0, 0, 0); rotY = spin0; hold.x = hold.y = hold.spin = 0;
+    const [p, q] = view === 'text' ? LETTER_CAM : camAt(END); cam.position.copy(p); ctl.target.copy(q);
+  }
+
+  // mouse
+  let mdrag = null;
+  cv.addEventListener('pointerdown', e => {
+    if (!orbit) { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); return; }
+    if (e.pointerType === 'mouse' && (e.button === 2 || e.shiftKey || e.ctrlKey || e.metaKey)) {
+      mdrag = { x: e.clientX, y: e.clientY, spin: e.button !== 2 && (e.ctrlKey || e.metaKey) }; cv.setPointerCapture(e.pointerId); user();
+    }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (mdrag) {
+      const dx = e.clientX - mdrag.x, dy = e.clientY - mdrag.y;
+      mdrag.x = e.clientX; mdrag.y = e.clientY;
+      if (mdrag.spin) rotY += dx * .01; else moveBy(dx, dy);
+      return;
+    }
+    if (!drag || orbit) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag = { x: e.clientX, y: e.clientY };
+    rotY += dx * .006; velY = dx * .006; rotX = Math.max(-.5, Math.min(.6, rotX + dy * .004));
+  });
+  const end = () => { drag = null; mdrag = null; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('dblclick', () => { if (orbit) resetView(); });
+
+  // touch: two fingers move / twist / pinch, double tap resets
+  let g2 = null, g0 = null, mode = null, tap = null, lastTap = 0;
+  const gest = ts => {
+    const a = ts[0], b = ts[1];
+    return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, d: Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY) || 1, a: Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) };
+  };
+  cv.addEventListener('touchstart', e => {
+    if (!orbit) return;
+    if (e.touches.length === 2) { g2 = g0 = gest(e.touches); mode = null; tap = null; user(); }
+    else if (e.touches.length === 1) tap = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: performance.now() };
+    else tap = null;
+  }, { passive: true });
+  cv.addEventListener('touchmove', e => {
+    if (!orbit) return;
+    if (tap && e.touches.length === 1 && Math.hypot(e.touches[0].clientX - tap.x, e.touches[0].clientY - tap.y) > 12) tap = null;
+    if (e.touches.length !== 2 || !g2) return;
+    e.preventDefault();
+    const n = gest(e.touches);
+    const wrap = a => a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a;
+    if (!mode) {
+      const mv = Math.hypot(n.x - g0.x, n.y - g0.y), rt = Math.abs(wrap(n.a - g0.a)) * g0.d / 2, zm = Math.abs(n.d - g0.d) / 2;
+      const m = Math.max(mv, rt, zm);
+      if (m < 14) return;
+      mode = m === rt ? 'spin' : m === zm ? 'zoom' : 'move';
+    }
+    if (mode === 'move') moveBy(n.x - g2.x, n.y - g2.y);
+    else if (mode === 'zoom') zoomBy(g2.d / n.d);
+    else rotY += wrap(n.a - g2.a) * 1.3;
+    g2 = n;
+  }, { passive: false });
+  cv.addEventListener('touchend', e => {
+    if (!orbit) return;
+    if (e.touches.length === 2) { g2 = g0 = gest(e.touches); mode = null; } else g2 = null;
+    if (tap && e.touches.length === 0) {
+      const now = performance.now();
+      if (now - tap.t < 350) { if (now - lastTap < 450) { resetView(); lastTap = 0; } else lastTap = now; }
+      tap = null;
+    }
+  });
+
+  // keyboard: arrows move, Q / E spin
+  const hold = { x: 0, y: 0, spin: 0 };
+  const KEYS2 = { ArrowLeft: ['x', -1], ArrowRight: ['x', 1], ArrowUp: ['y', -1], ArrowDown: ['y', 1], q: ['spin', -1], e: ['spin', 1] };
+  addEventListener('keydown', e => { const k = KEYS2[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (k && orbit && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); hold[k[0]] = k[1]; user(); } });
+  addEventListener('keyup', e => { const k = KEYS2[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (k && hold[k[0]] === k[1]) hold[k[0]] = 0; });
+
+
+  /* ---------- timeline ---------- */
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const END = 26.2;
+  let t0 = performance.now() - (reduce ? END * 1000 : 0);
+  let started = false;
+  window.seekTo = s => { started = true; $('start').classList.add('gone'); t0 = performance.now() - s * 1000; };
+
+  // start screen: one tap starts the music (browsers only allow sound after a tap) and the animation
+  let music = null;
+  const muteBtn = $('mute');
+  $('go').addEventListener('click', () => {
+    try { music = Music(); music.start(); muteBtn.classList.add('on'); } catch (e) { music = null; }
+    started = true; t0 = performance.now() - (reduce ? END * 1000 : 0);
+    $('start').classList.add('gone');
+  });
+  muteBtn.addEventListener('click', () => {
+    if (!music) return;
+    const m = music.toggle();
+    muteBtn.setAttribute('aria-pressed', String(m));
+    muteBtn.setAttribute('aria-label', m ? 'Musik einschalten' : 'Musik stumm schalten');
+  });
+  document.addEventListener('visibilitychange', () => { if (music) music.pause(document.hidden); });
+  $('again').addEventListener('click', () => { t0 = performance.now(); rotX = 0; rotY = 0; rose.position.set(0, 0, 0); orbit = false; touched = false; ctl.enabled = false; view = 'rose'; trans = null; formVal = 1.16; });
+
+  // switch between the rose and the "Ich liebe dich Romy" lettering, with the words flying between them
+  let view = 'rose', trans = null, formVal = 1.16;
+  const LETTER_CAM = [V(0, -.3, 6.15), V(0, -.3, 0)];
+  const viewBtn = $('view');
+  viewBtn.addEventListener('click', () => {
+    if (!orbit) return;
+    const to = view === 'rose' ? 'text' : 'rose';
+    const twoPi = Math.PI * 2;
+    trans = {
+      to, s: performance.now(), dur: to === 'text' ? 3.4 : 4.2,
+      f0: formVal, p0: cam.position.clone(), q0: ctl.target.clone(), pos0: rose.position.clone(), rx0: rotX, ry0: rotY,
+      ry1: to === 'text' ? Math.round(rotY / twoPi) * twoPi : rotY,
+      cam1: to === 'text' ? LETTER_CAM : camAt(END)
+    };
+    view = to; ctl.enabled = false; ctl.autoRotate = false; touched = true;
+    viewBtn.textContent = to === 'text' ? 'Rose' : 'Schriftzug';
+    viewBtn.setAttribute('aria-pressed', String(to === 'text'));
+  });
+  const fmt = new Intl.NumberFormat('de-DE');
+  $('tS').textContent = $('qS').textContent = fmt.format(N);
+  $('tL').textContent = $('qL').textContent = LANGS.length;
+  const hint = $('hint'), ph = [$('p0'), $('p1'), $('p2'), $('p3')], quote = $('quote'), again = $('again'), clock = $('clock'), nS = $('nS'), nL = $('nL');
+  const clamp01 = x => Math.min(1, Math.max(0, x));
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  let last = performance.now(), lastS = -1;
+
+  $('load').style.opacity = 0;
+  $('start').classList.add('ready');
+
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!started) t0 = now;
+    const t = (now - t0) / 1000;
+    const ap = 1 - Math.pow(1 - clamp01(t / 3.4), 2.2);
+    U.uAppear.value = ap;
+    U.uWord.value = sm(clamp01((t - 1.8) / 4.6));
+    U.uForm.value = t < END ? sm(clamp01((t - 8.2) / 5.6)) * 1.16 : formVal;
+    U.uBloom.value = sm(clamp01((t - 12.6) / 5.4));
+    U.uTime.value = now / 1000;
+
+    if (t < END) {
+      if (t < 8.2) { rotY = 0; rotX = 0; velY = 0; drag = null; }
+      else if (!drag) { velY *= .95; rotY += velY + dt * .07; }
+      rose.rotation.set(rotX, rotY, 0); rose.position.set(0, 0, 0);
+      const [p, q] = camAt(t);
+      cam.position.copy(p); cam.lookAt(q);
+    } else {
+      if (!orbit) {
+        const [p, q] = camAt(END);
+        cam.position.copy(p); ctl.target.copy(q);
+        orbit = true; ctl.enabled = true; ctl.autoRotate = !touched; spin0 = rotY;
+      }
+      if (trans) {
+        const k = clamp01((now - trans.s) / 1000 / trans.dur), f = sm(k);
+        formVal = trans.to === 'text' ? trans.f0 * (1 - f) : trans.f0 + (1.16 - trans.f0) * f;
+        const fc = sm(clamp01(trans.to === 'text' ? k * 1.6 : (k - .25) / .75));
+        cam.position.lerpVectors(trans.p0, trans.cam1[0], fc);
+        ctl.target.lerpVectors(trans.q0, trans.cam1[1], fc);
+        rose.position.lerpVectors(trans.pos0, V(0, 0, 0), fc);
+        rotX = trans.rx0 * (1 - fc); rotY = trans.ry0 + (trans.ry1 - trans.ry0) * fc;
+        rose.rotation.set(rotX, rotY, 0);
+        cam.lookAt(ctl.target);
+        if (k >= 1) { trans = null; ctl.enabled = true; spin0 = rotY; }
+      } else {
+        if (hold.x || hold.y) moveBy(hold.x * dt * 260, hold.y * dt * 260);
+        rotY += hold.spin * dt * 1.6;
+        rotX += (0 - rotX) * Math.min(1, dt * 4);
+        rose.rotation.set(rotX, rotY, 0);
+        // zooming in drifts the view centre up into the blossom
+        if (view === 'rose') {
+          const d = cam.position.distanceTo(ctl.target);
+          const ty = .45 + (-.5 - .45) * sm(clamp01((d - 1) / 3.5));
+          const dy = (ty - ctl.target.y) * .08;
+          ctl.target.y += dy; cam.position.y += dy;
+        }
+        ctl.update();
+      }
+    }
+    hint.textContent = coarse ? 'Ein Finger: umschauen · Zwei Finger: verschieben, drehen, zoomen · Doppeltippen: zurück' : 'Ziehen: umschauen · Scrollen: zoomen · Rechte Maustaste: verschieben · Strg + Ziehen: drehen · Doppelklick: zurück';
+    stars.rotation.y = now * .000006;
+
+    const s = Math.round(N * ap);
+    if (s !== lastS) {
+      lastS = s; nS.textContent = fmt.format(s);
+      let L = 0; while (L < langOrder.length && langOrder[L] <= ap) L++;
+      nL.textContent = L;
+    }
+    [8.4, 10.6, 12.6, 24.2].forEach((x, k) => ph[k].classList.toggle('on', t >= x));
+    quote.classList.toggle('show', t >= 24.2 && view === 'rose' && !trans);
+    viewBtn.classList.toggle('show', orbit);
+    hint.classList.toggle('show', orbit && !touched);
+    again.classList.toggle('show', t >= END);
+    const sec = Math.floor(Math.min(t, 99 * 60));
+    clock.textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+
+    renderer.render(scene, cam);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+main().catch(e => {
+  console.error(e);
+  $('load').style.opacity = 1;
+  $('load').textContent = 'Ich liebe dich Romy';
+});
+}
+</script>
+</body>
+</html>

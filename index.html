@@ -68,7 +68,6 @@ button:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
 <div class="top"><button id="mute" type="button" aria-label="Musik stumm schalten" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button><div class="seg" id="seg" role="group" aria-label="Ansicht"><button type="button" data-v="text" aria-pressed="false">Schriftzug</button><button type="button" data-v="heart" aria-pressed="false">Herz</button><button type="button" data-v="rose" aria-pressed="true">Rose</button></div><button id="again" type="button">Nochmal ansehen</button></div>
 <div class="bar">
   <em id="hint">Ziehen zum Umschauen · Scrollen oder zwei Finger zum Zoomen · Knöpfe rechts: Blume bewegen und drehen</em>
-  <time id="clock">00:00</time>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -891,7 +890,7 @@ async function main() {
   }
   const since = [$('since1'), $('since2'), $('since3')];
   let lastSec = -1;
-  const hint = $('hint'), quote = $('quote'), again = $('again'), clock = $('clock');
+  const hint = $('hint'), quote = $('quote'), again = $('again');
   const clamp01 = x => Math.min(1, Math.max(0, x));
   const coarse = matchMedia('(pointer: coarse)').matches;
   let last = performance.now();
@@ -968,8 +967,6 @@ async function main() {
     seg.classList.toggle('show', orbit);
     hint.classList.toggle('show', orbit && !touched);
     again.classList.toggle('show', t >= END);
-    const sec = Math.floor(Math.min(t, 99 * 60));
-    clock.textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
 
     renderer.render(scene, cam);
     requestAnimationFrame(frame);

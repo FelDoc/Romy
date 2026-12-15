@@ -593,9 +593,11 @@ async function main() {
   {
     const HC = u => [Math.pow(Math.sin(u), 3), (13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u)) / 16];
     const C0 = [0, .05], SCL = 1.3, DEP = .46, HY = -.3;
-    const surf = (s, u, side) => {
-      const c = HC(u), x = C0[0] + (c[0] - C0[0]) * s, y = C0[1] + (c[1] - C0[1]) * s;
-      return V(x * SCL, y * SCL + HY, side * DEP * Math.pow(Math.max(0, 1 - s * s), .5));
+    // closed, rounded body: phi runs from the middle of a face (0) to the rim (pi/2),
+    // where front and back meet without a gap
+    const surf = (phi, u, side) => {
+      const s = Math.sin(phi), c = HC(u), x = C0[0] + (c[0] - C0[0]) * s, y = C0[1] + (c[1] - C0[1]) * s;
+      return V(x * SCL, y * SCL + HY, side * DEP * Math.cos(phi));
     };
     // area weight of a thin wedge at u (so the tip and the dip don't collect extra words)
     const wedge = u => { const c = HC(u), d = HC(u + 1e-4); return Math.abs((c[0] - C0[0]) * (d[1] - c[1]) - (c[1] - C0[1]) * (d[0] - c[0])) / 1e-4; };
@@ -603,15 +605,22 @@ async function main() {
     let wmax = 0, rmx = 0; for (let k = 0; k < 2000; k++) { const u = k / 2000 * Math.PI * 2; wmax = Math.max(wmax, wedge(u)); rmx = Math.max(rmx, rimw(u)); }
     const up = V(0, 1, 0), e = 1e-3;
     for (let k = 0; k < N; k++) {
-      const rim = R() < .14, side = R() < .5 ? 1 : -1;
+      const rim = R() < .045, side = R() < .5 ? 1 : -1;
       let u; do { u = R() * Math.PI * 2; } while (rim ? R() * rmx > rimw(u) : R() * wmax > wedge(u));
-      const s = rim ? rnd(.965, .995) : Math.sqrt(R()) * .965;
-      const P = surf(s, u, side);
-      const Pu = surf(s, u + e, side).sub(P), Ps = surf(Math.min(.999, s + e), u, side).sub(surf(s - e, u, side));
-      const Nn = Pu.clone().cross(Ps).normalize();
-      if (Nn.z * side < 0) Nn.negate();
+      // pick phi by true surface area, so the steep side wall is as dense as the faces
+      const c = HC(u), L = Math.hypot(c[0] - C0[0], c[1] - C0[1]) * SCL, fmax = Math.max(L, DEP);
+      let phi;
+      if (rim) phi = Math.PI / 2;
+      else do { phi = R() * Math.PI / 2; } while (R() * fmax > Math.sin(phi) * Math.hypot(L * Math.cos(phi), DEP * Math.sin(phi)));
+      const P = surf(phi, u, side);
+      if (rim) P.z = rnd(-.06, .06);
+      const Pu = surf(phi, u + e, side).sub(surf(phi, u - e, side));
+      const Pp = surf(Math.min(Math.PI / 2, phi + e), u, side).sub(surf(Math.max(0, phi - e), u, side));
+      const Nn = rim ? Pu.clone().cross(V(0, 0, 1)).normalize() : Pu.clone().cross(Pp).normalize();
+      const out = V(P.x - C0[0] * SCL, P.y - (C0[1] * SCL + HY), P.z * 3);
+      if (Nn.dot(out) < 0) Nn.negate();
       let T;
-      if (rim) T = Pu.clone().normalize().multiplyScalar(side);
+      if (rim) T = Pu.clone().normalize();
       else { T = up.clone().cross(Nn); if (T.lengthSq() < 1e-4) T.set(1, 0, 0); T.normalize(); }
       aS.set([P.x, P.y, P.z, rnd(.013, .019) / aM[k * 4 + 1]], k * 4);
       aHt.set([T.x, T.y, T.z, 0], k * 4); aHn.set([Nn.x, Nn.y, Nn.z, 0], k * 4);
